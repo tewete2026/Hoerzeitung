@@ -14,10 +14,10 @@ from email.mime.audio import MIMEAudio
 from email.utils import COMMASPACE, formatdate
 
 class Javascript:
-    def __init__(self, app:str, user:str):
+    def __init__(self, app:str, user:str, modename:str):
         if user is None: user = "--"
         self.content = {}
-        self.__outline = "const SERVER_OPTIONS = {'APP':'" + app + "', 'USER':'" + user + "'"
+        self.__outline = "const SERVER_OPTIONS = {'APP':'" + app + "', 'USER':'" + user + "', 'MODENAME':'" + modename + "'"
     def add(self, attr:dict):
         self.content.update(attr)
     def getOut(self) -> str:
@@ -57,7 +57,7 @@ class Configure:
         self.today=date.today()
         self.min_date = self.today - relativedelta(months=12)
         self.max_date = self.today + relativedelta(months=12)
-        self.javascript = Javascript(app, self.credits["user"])
+        self.javascript = Javascript(app, self.credits["user"], current_app.config["SESSION_COOKIE_PATH"])
         self.map = {}
         self.error = {}
         self.javascript.add({'today':self.today, 'min_date':self.min_date, 'max_date':self.max_date, 'link_active':link})

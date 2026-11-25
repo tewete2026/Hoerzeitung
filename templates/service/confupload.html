@@ -4,7 +4,7 @@
   <main>
     <div class="py-3 text-center">
       <img class="d-block mx-auto mb-4" src="{{ url_for('static', filename='Logo_Title_black_200.png') }}" alt="Logo_Title_black_200">
-      <h2>Hochladen neues Album</h2>
+      <h2>Hochladen einer Episode</h2>
     </div>
     <div class="row g-4">
       <form class="needs-validation" id="frm-main-upload" novalidate autocomplete="off" method="post" enctype="multipart/form-data">
@@ -16,36 +16,62 @@
               <input class="form-control" type="file" accept="audio/*" name="frm-main-file" id="frm-main-file" aria-label="Datei wählen" required>
               <div class="invalid-feedback"></div>
             </div>
+            <div class="col-sm-4 mt-2 pb-1" style="padding-right: calc(var(--bs-gutter-x) * .5);padding-left: calc(var(--bs-gutter-x) * .5);">
+              <label for="frm-main-datum">Produktions Datum</label>
+              <input type="datetime-local" class="form-control" name="frm-main-datum" id="frm-main-datum" value="{{ conf.get('datetimenow') }}" required>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-title">Titel</label>
+              <input type="text" class="form-control" name="frm-main-title" id="frm-main-title" placeholder="Der Titel wie in der Quell-Vorlage angegeben" required>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-summary">Beschreibung</label>
+              <textarea class="form-control" name="frm-main-summary" id="frm-main-summary" rows="3" placeholder="Kurze Beschreibung des Inhalts" required></textarea>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-author">Autor</label>
+              <input type="text" class="form-control" name="frm-main-author" id="frm-main-author" placeholder="Autor der Quelle" required>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-license">Urheber/Herausgeber/Quelle</label>
+              <select class="form-select" id="frm-main-license" name="frm-main-license" required>
+                <option value="-1">Bitte wählen...</option>{% for text in conf.get('herausgeber') %}
+                <option>{{ text }}</option>{% endfor %}
+              </select>
+              <div class="invalid-feedback"></div>
+            </div>
             <div style="display:flex;">
               <div class="col-sm-4 mt-2 pb-1" style="padding-right: calc(var(--bs-gutter-x) * .5);padding-left: calc(var(--bs-gutter-x) * .5);">
-                <label for="frm-main-datum">Produktions Datum</label>
-                <input type="datetime-local" class="form-control" name="frm-main-datum" id="frm-main-datum" value="{{ conf.get('datetimenow') }}" required>
+                <label for="frm-main-source-date">Veröffentlichungs Datum der Quelle</label>
+                <input type="date" class="form-control" name="frm-main-source-date" id="frm-main-source-date" value="{{ conf.get('datenow') }}" required>
                 <div class="invalid-feedback"></div>
               </div>
               <div class="col-sm-4 ms-2 mt-2 pb-1">
-                <label for="frm-main-base-chap">Sollen Album-Kapitel erhalten bleiben?</label>
-                <select class="form-select" id="frm-main-base-chap" name="frm-main-base-chap" required>
-                  <option value="0" checked>Nein</option>
-                  <option value="1">Ja</option>
+                <label for="frm-main-allowed">Lizenz</label>
+                <select class="form-select" id="frm-main-allowed" name="frm-main-allowed" required>
+                  <option value="-1">Bitte wählen...</option>{% for text in conf.get('lizenz') %}
+                  <option>{{ text }}</option>{% endfor %}
                 </select>
                 <div class="invalid-feedback"></div>
               </div>
             </div>
             <div class="ms-2 mt-2 pb-1" style="width: 98%;">
-              <label for="frm-main-title">Titel</label>
-              <input type="text" class="form-control" name="frm-main-title" id="frm-main-title" placeholder="In der Regel die nächste laufende Nummer der Produktion" required>
-              <div class="invalid-feedback"></div>
-            </div>
-            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
-              <label for="frm-main-summary">Beschreibung</label>
-              <textarea class="form-control" name="frm-main-summary" id="frm-main-summary" rows="3" placeholder="Kurze Beschreibung des Inhalts des Albums" required></textarea>
+              <label for="frm-main-reader">Vorleser/in</label>
+              <select class="form-select" id="frm-main-reader" name="frm-main-reader" required>
+                <option value="-1">Bitte wählen...</option>{% for text in conf.get('vorleser') %}
+                <option {{ text[3] }}>{{ text[2] }}</option>{% endfor %}
+              </select>
               <div class="invalid-feedback"></div>
             </div>
             <div class="ms-2 mt-2 pb-1" style="width: 98%;">
               <label for="frm-main-supporter" class="form-label">Ausführender Techniker</label>
               <select class="form-select" id="frm-main-supporter" name="frm-main-supporter" required>
                 <option value="-1">Bitte wählen...</option>{% for text in conf.get('techniker') %}
-                <option value="{{ text }}">{{ text }}</option>{% endfor %}
+                <option {{ text[3] }}>{{ text[2] }}</option>{% endfor %}
               </select>
               <div class="invalid-feedback"></div>
             </div>
@@ -54,16 +80,12 @@
             <label for="frm-main-set-team">Zuordnen zum jeweiligen Team</label>
             <fieldset id="frm-main-set-team" name="frm-main-set-team">{% for (nbr, image) in conf.get('teams').items() %}
               <label class="list-group-item" style="width: 17%;"><small>Team {{ nbr }}</small>
-                <input class="form-check-input" type="radio" name="frm-main-team" value="{{ nbr }}"> 
+                <input class="form-check-input" type="radio" name="frm-main-team" value="{{ nbr }}" {{ image[2] }}> 
                 <img src="{{ url_for('bx_s_start.media', file=image[0]) }}">
               </label>{% endfor %}
             </fieldset>
             <div class="invalid-feedback"></div>
           </div>
-          {% if conf.has("show_skiptags") %}<div class="form-check mt-5 ms-4 pb-2">
-            <label class="form-check-label" for="frm-main-skiptags">Überspringen Tags?</label>
-            <input class="form-check-input" type="checkbox" id="frm-main-skiptags" name="frm-main-skiptags">
-          </div>{% endif %}
         </div>
         <div class="py-1 text-center">
           <button class="w-auto btn btn-primary btn-lg mt-3 mb-2" id="btn-submit" type="submit">Hochladen Ausführen</button>

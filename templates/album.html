@@ -46,7 +46,7 @@
                 <a class="me-2 py-2 link-body-emphasis text-decoration-none nav-link" title="Zum Impressum" href="{{ url_for('bx_s_start.s_impress') }}">Impressum</a>
               </li>
               {% if conf.has("show_navtop") %}<li class="nav-item">
-                <a class="py-2 link-body-emphasis text-decoration-none nav-link" title="Neues Album" href="{{ url_for('s_service.confupload') }}"><svg class="bi opacity-100" width="1.6em" height="1.6em"><use href="#plus-lg"></use></svg></a>
+                <a class="py-2 link-body-emphasis text-decoration-none nav-link" title="Hochladen einer Episode" href="{{ url_for('bx_s_start.s_preloades') }}"><svg class="bi opacity-100" width="1.6em" height="1.6em"><use href="#plus-lg"></use></svg></a>
               </li>{% endif %}
               {% if not conf.has("is_guest") %}<li class="nav-item">
                 <a class="py-2 link-body-emphasis text-decoration-none nav-link" title="Anzeigen Favoriten" href="{{ url_for('bx_s_start.s_favorites') }}"><svg class="mt-1 bi opacity-100" width="1.35em" height="1.35em"><use href="#heart"></use></svg></a>
@@ -82,7 +82,7 @@
     {% endif %}
 
     <div class="pricing-header p-3 pb-md-4 mx-auto text-center">
-      <h1 class="display-4 fw-normal text-body-emphasis">Album-Übersicht</h1>
+      <h1 class="fw-normal text-body-emphasis">Album-Übersicht</h1>
       <p class="fs-5 text-body-secondary">Die bisher veröffentlichten Hörzeitungen <br>als Album-Podcast{% if conf.has("archive_dir") %} (Jahrgang {{ conf.get('archive_dir') }}){% endif %}.</p>
     </div>
   </header>

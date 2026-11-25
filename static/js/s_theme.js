@@ -1,4 +1,24 @@
 window.addEventListener('load', () => {
+
+    class HttpUrl {
+        url="";
+        prefix="";
+        sep="?";
+        delim="";
+        constructor(prefix="", url="") {
+            this.prefix = prefix;
+            if (prefix != '/') this.prefix += '/';
+            this.url = url;
+        }
+        addParm(key, value) {
+            this.url += this.sep + this.delim + key + "=" + value;
+            if (this.sep) this.sep = "";
+            if (!this.delim) this.delim = "&";
+        }
+        getURL(uri="") {
+            return this.prefix + this.url + uri;
+        }
+    }
     
     const quantity = this.document.getElementById('quantity');
     const level = this.document.getElementById('level');
@@ -10,6 +30,7 @@ window.addEventListener('load', () => {
     const setpage = this.document.getElementById('setpage');
     const btn_submit = this.document.getElementById('btn-submit');
     const btn_download = this.document.getElementById('btn-download');
+    const btn_preload = this.document.getElementById('btn-preload');
     const btn_skip_right = this.document.getElementById('btn-skip-right');
     const btn_rowcheck = this.document.getElementById('btn-rowcheck-continue');
     const btn_cancel = this.document.getElementById('btn-cancel-load');
@@ -30,6 +51,8 @@ window.addEventListener('load', () => {
     const frm_main_submit_rowcheck = this.document.getElementById('frm-main-submit-rowcheck');
     const frm_main_file = this.document.getElementById('frm-main-file');
     const frm_main_title = this.document.getElementById('frm-main-title');
+
+    const HTTP = new HttpUrl(SERVER_OPTIONS.MODENAME);
 
     const trash_hist_list = [];
 
@@ -368,6 +391,14 @@ window.addEventListener('load', () => {
     if (btn_submit) {
         btn_submit.addEventListener('click', event => {
             if (histid) histid.remove();
+        })
+    }
+    
+    if (btn_preload) {
+        btn_preload.addEventListener('click', event => {
+            const target = event.target;
+            // window.location.href = HTTP.getURL("S-Service/Upload-Episode");
+            window.location.href = target.value;
         })
     }
     

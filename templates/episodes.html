@@ -119,9 +119,9 @@
     </div>
     
     <div class="pricing-header p-3 pb-md-4 mx-auto text-center">
-      {% if conf.has("show_bonus") %}<h1 class="display-4 fw-normal text-body-emphasis">Bonus Beiträge</h1>
+      {% if conf.has("show_bonus") %}<h1 class="fw-normal text-body-emphasis">Bonus Beiträge</h1>
       <p class="fs-5 text-body-secondary">Einzelne Beiträge, die nicht in den regulären Alben enthalten sind.</p>
-      {% else %}<h1 class="display-4 fw-normal text-body-emphasis">Kapitel Beiträge</h1>
+      {% else %}<h1 class="fw-normal text-body-emphasis">Kapitel Beiträge</h1>
       <p class="fs-5 text-body-secondary">Alle einzelnen Kapitel zum Album <em>{{ conf.map['album'] }}</em>{% if conf.has("archive_dir") %} (Jahrgang {{ conf.get('archive_dir') }}){% endif %}.</p>
       {% endif %}
     </div>

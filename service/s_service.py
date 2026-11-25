@@ -71,36 +71,15 @@ def confuploadChapter(origin, albumid):
     return doUpload(albumid, origin)
 
 
-def doUpload(albumid=None, origin='album'):
+def doUpload():
     if "authcode" not in session or not getLogin(session["authcode"])['status']:
         abort(403)
 
     ts = current_app.config["TS"]
-    teams = current_app.config["teams"]
-    media_path = current_app.instance_path + "/long/"
+    media_path = current_app.instance_path + "/preload/"
 
-    if albumid is None:
-        isChapter = False
-    else:
-        isChapter = True
-        try:
-            db = get_db()
-            if not db:
-                raise mariadb.PoolError("Kein Databasepool vorhanden.")
-            cur = db.cursor(dictionary=True)
-            cur.execute("SELECT id,title,supporter,summary,media,publicationDate,team,duration FROM tJournal WHERE id=?", (albumid,))
-            albumdata = cur.fetchone()
-            if cur.rowcount <= 0:
-                current_app.logger.error("Datenbank SELECT FROM tJournal: %s/doUpload, Rowcount=%s", bp.name, cur.rowcount)
-                raise mariadb.DataError(f"Kein Datensatz für {albumid} gefunden.")
-            cur.close()
-            db.close()
-        except mariadb.Error as err:
-            if cur: cur.close()
-            if db: db.close()
-            current_app.logger.error("Datenbank-Fehler: %s/doUpload/%s", bp.name, err)
-            g.errors.append(err.args[0])
-            abort(500)
+    with open(current_app.instance_path + "/config/teams.json") as options_file:
+        teams = json.load(options_file)
     
     conf = Configure("Norderstedter Hörzeitung - Service Ebene - Upload", request, current_app)
     conf.append('datetimenow', ts.now_local())
@@ -109,31 +88,12 @@ def doUpload(albumid=None, origin='album'):
     if request.method == "POST":
         form_data = request.form
         if  form_data['frm-main-upload-cancel'] == 'on':
-            if isChapter:
-                filearr = albumdata['media'].rsplit('.')
-                mediabase = filearr[0]
-                dirname = media_path + mediabase
-                if not os.path.isdir(dirname):
-                    os.mkdir(dirname)
-                if origin == 'album':
-                    return redirect(url_for('bx_s_start.s_album'))
-                else:
-                    return redirect(url_for("bx_s_start.s_episodes", subdir=mediabase))
-            else:
-                return redirect(url_for('bx_s_start.s_album'))
-        elif  form_data['frm-main-skip-right'] == 'on':
-            filearr = albumdata['media'].rsplit('.')
-            mediabase = filearr[0]
-            dirname = media_path + mediabase
-            return redirect(getNextStep(albumid=albumid, dirname=dirname, mediabase=mediabase))
+            return redirect(url_for('bx_s_start.s_preloades'))
         file = request.files['frm-main-file']
         filename = secure_filename(file.filename)
         pnr = session['dbdata']['pnr']
         seclevel = session['dbdata']['seclevel']
         if len(filename) > 0: 
-            frm_main_chpid = form_data.get("frm-main-chp-id")
-            frm_main_basechap = form_data.get("frm-main-base-chap")
-            frm_main_step = form_data.get("frm-main-step")
             frm_main_datum = form_data.get("frm-main-datum")
             frm_main_title = form_data.get("frm-main-title")
             frm_main_summary = form_data.get("frm-main-summary")
@@ -144,11 +104,6 @@ def doUpload(albumid=None, origin='album'):
             frm_main_allowed = form_data.get("frm-main-allowed")
             frm_main_reader = form_data.get("frm-main-reader")
             frm_main_source_date = form_data.get("frm-main-source-date")
-            frm_main_skiptags = form_data.get("frm-main-skiptags")
-            if frm_main_skiptags is not None: skiptags = True
-            else: skiptags = False
-            if frm_main_basechap is not None and frm_main_basechap == '1': chgbasechap = True
-            else: chgbasechap = False
             filearr = filename.rsplit('.')
             namebase = filearr[0]
             suff = filearr[1]
@@ -156,51 +111,22 @@ def doUpload(albumid=None, origin='album'):
             temp_name = current_app.instance_path + "/upload/" + filename
             temp_target = current_app.instance_path + "/upload/" + audioname
             target_path = media_path
-            if isChapter:
-                album_path = media_path + albumdata['media']
-                filearr = albumdata['media'].rsplit('.')
-                mediabase = filearr[0]
-                dirname = media_path + mediabase
-                if not os.path.isdir(dirname):
-                    os.mkdir(dirname)
-                target_path = dirname + "/"
             file.save(temp_name)
             if not suff == 'mp3':
                 shell_path = current_app.root_path + '/static/service/shell/convert_audio.sh'
                 subprocess.run([shell_path, temp_name, temp_target])
             (size, duration) = tools.getMpegInfo(temp_target)
-            if isChapter:
-                id3_info = tools.getMP3Info(album_path)
-                if frm_main_step is None:
-                    next_track = "{0:02.0f}".format(len(id3_info['chapter_dict'].values()) + 1)
-                else:
-                    next_track = "{0:02.0f}".format(int(frm_main_step))
-                    if frm_main_chpid is None:
-                        frm_main_chpid = "chp" + str(int(frm_main_step) - 1)
-                # albumId,seclevel,pnr,title,author,source,reader,summary,media,duration,publicationDate,sourceDate,allowed,track,mediaPath
-                rc_code = submit_chapter((albumid, seclevel, pnr, frm_main_title, frm_main_author, frm_main_license, frm_main_reader, frm_main_summary, audioname, duration, frm_main_datum, frm_main_source_date, frm_main_allowed, next_track, target_path))
-            else:
-                # seclevel,pnr,title,supporter,summary,media,publicationDate,team,duration,mediaPath
-                rc_code = submit_album((seclevel, pnr, frm_main_title, frm_main_supporter, frm_main_summary, audioname, frm_main_datum, frm_main_team, duration, target_path))
+            rc_code = submit_chapter((seclevel, pnr, frm_main_title, frm_main_author, frm_main_license, frm_main_reader, frm_main_summary, audioname, duration, frm_main_datum, frm_main_source_date, frm_main_allowed, frm_main_supporter, frm_main_team, target_path))
+            # rc_code = submit_album((seclevel, pnr, frm_main_title, frm_main_supporter, frm_main_summary, audioname, frm_main_datum, frm_main_team, duration, target_path))
             if rc_code["submit_status"] == "OK":
-                if isChapter:
-                    basemedia = media_path + albumdata['media']
-                    teamlogo = current_app.instance_path + '/' + teams[str(albumdata['team'])][1]
-                    rc_chp = tools.setMp3Chapter(temp_target, basemedia, (frm_main_title, frm_main_summary, frm_main_datum, frm_main_author, frm_main_license, frm_main_reader, frm_main_allowed, teamlogo, rc_code['last_id'], albumid, frm_main_source_date, albumdata['title'], next_track), chg_basechap=chgbasechap, ctoc_id=frm_main_chpid)
-                else:
-                    teamlogo = current_app.instance_path + '/' + teams[frm_main_team][1]
-                    if not skiptags:
-                        tools.setMp3Info(temp_target, (frm_main_title, frm_main_summary, frm_main_datum, frm_main_supporter, frm_main_team, teamlogo, rc_code['last_id']), keep_chaps=chgbasechap)
-                if isChapter:
-                    audioname = rc_chp['track'] + "-" + audioname
-                    goto = getNextStep(albumid=albumid, dirname=dirname, mediabase=mediabase)
-                else:
-                    goto = url_for("bx_s_start.s_album")
+                teamlogo = current_app.instance_path + '/' + teams[frm_main_team][1]
+                # rc_chp = tools.setMp3Chapter(temp_target, (frm_main_title, frm_main_summary, frm_main_datum, frm_main_author, frm_main_license, frm_main_reader, frm_main_allowed, teamlogo, rc_code['last_id'], frm_main_source_date, frm_main_supporter))
+                # tools.setMp3Info(temp_target, (frm_main_title, frm_main_summary, frm_main_datum, frm_main_supporter, frm_main_team, teamlogo, rc_code['last_id']), keep_chaps=chgbasechap)
                 if os.path.exists(temp_target):
                     os.replace(temp_target, target_path + audioname)
                 if temp_name is not None and os.path.exists(temp_name):
                     os.remove(temp_name)
-                return redirect(goto)
+                return redirect(url_for("bx_s_start.s_preloades"))
             elif rc_code["submit_status"] == "DBL":
                 conf.error['db-error'] = rc_code["err_msg"]
                 if temp_name is not None and os.path.exists(temp_name):
@@ -214,63 +140,55 @@ def doUpload(albumid=None, origin='album'):
                     os.remove(temp_target)
                 g.errors.append(rc_code['err_msg'])
                 abort(500)
-    else:
-        if isChapter:
-            if 'audacity' in session:
-                au_list = session['audacity']
-                if len(au_list) > 0:
-                    conf.append('presettitle', au_list[0]['desc'])
-                    conf.append("step", au_list[0]['step'])
-                    conf.append("chpid", au_list[0]['key'])
-                    conf.append("page", f"{au_list[0]['step']} / {len(au_list)}")
-            elif 'taggedchap' in session:
-                chp_list = session['taggedchap']
-                if len(chp_list) > 0:
-                    conf.append('presettitle', chp_list[0]['desc'])
-                    conf.append("chpid", chp_list[0]['key'])
-                    conf.append("step", chp_list[0]['step'])
-                    conf.append("page", f"{chp_list[0]['step']} / {len(chp_list)}")
 
     conf.initlogin(session['dbdata'])
     conf.append("show_navall", True)
     if session['dbdata']['seclevel'] > 1:
         conf.append("show_navtop", True)
-    if session['dbdata']['seclevel'] == 4:
-        conf.append("show_skiptags", True)
-    conf.append("teams", current_app.config["teams"])
+    conf.append("teams", teams)
 
-    if isChapter:
-        herausgeber = []
-        vorleser = []
-        lizenz = []
-        with open(current_app.instance_path + "/data/Herausgeber.txt", mode='r') as text_file:
-            for line in text_file:
-                herausgeber.append(line.rstrip())
-            conf.append("herausgeber", sorted(herausgeber))
-        with open(current_app.instance_path + "/data/Vorleser.txt", mode='r') as text_file:
-            for line in text_file:
-                vorleser.append(line.rstrip())
-            conf.append("vorleser", sorted(vorleser))
-        with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
-            for line in text_file:
-                vorleser.append(line.rstrip())
-            conf.append("vorleser", sorted(vorleser))
-        with open(current_app.instance_path + "/data/Lizenz.txt", mode='r') as text_file:
-            for line in text_file:
-                vl = line.rstrip().split(';')
-                lizenz.append((vl[0], vl[1]))
-            conf.append("lizenz", sorted(lizenz))
-        conf.append("title", albumdata['title'])
-        html = "service/confuploadChapter.html"
-    else:
-        techniker = []
-        with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
-            for line in text_file:
-                techniker.append(line.rstrip())
-            conf.append("techniker", sorted(techniker))
-        html = "service/confupload.html"
+    herausgeber = []
+    vorleser = []
+    lizenz = []
+    techniker = []
+    pnr = str(conf.credits['pnr'])
+    team = 0
+    with open(current_app.instance_path + "/data/Herausgeber.txt", mode='r') as text_file:
+        for line in text_file:
+            herausgeber.append(line.rstrip())
+    conf.append("herausgeber", sorted(herausgeber))
+    with open(current_app.instance_path + "/data/Vorleser.txt", mode='r') as text_file:
+        for line in text_file:
+            vl = line.rstrip().split(';')
+            if vl[0] == pnr: 
+                vl.append('selected')
+                team = vl[1]
+                teams[team][2] = 'checked'
+            else: vl.append('')
+            vorleser.append(vl)
+    with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
+        for line in text_file:
+            vl = line.rstrip().split(';')
+            if vl[0] == pnr: 
+                vl.append('selected')
+                team = vl[1]
+                teams[team][2] = 'checked'
+            else: vl.append('')
+            vorleser.append(vl)
+    conf.append("vorleser", sorted(vorleser))
+    with open(current_app.instance_path + "/data/Lizenz.txt", mode='r') as text_file:
+        for line in text_file:
+            lizenz.append(line.rstrip())
+    conf.append("lizenz", sorted(lizenz))
+    with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
+        for line in text_file:
+            vl = line.rstrip().split(';')
+            if vl[1] == team: vl.append('selected')
+            else: vl.append('')
+            techniker.append(vl)
+    conf.append("techniker", sorted(techniker))
 
-    return render_template(html, conf=conf)
+    return render_template("service/confupload.html", conf=conf)
 
 
 def getNextStep(dirname, mediabase, albumid):
@@ -1040,7 +958,7 @@ def submit_chapter(form_data):
                 rc_code["last_id"] = item_id
                 last_id = item_id
                 '''
-                cur.execute("insert into tChapter(albumId,seclevel,pnr,title,author,source,reader,summary,media,publicationDate,sourceDate,allowed) \
+                cur.execute("insert into tChapter(albumId,seclevel,pnr,title,author,source,reader,summary,media,publicationDate,sourceDate,allowed,supporter,team) \
                 cur.execute("SELECT IFNULL(Sperre,'INVALID') as sperre,kdnr FROM tEpisode WHERE id=? FOR UPDATE", (item_id,))
                 row_data = cur.fetchone()
                 timestamp = str(row_data["sperre"])
@@ -1060,20 +978,19 @@ def submit_chapter(form_data):
                     rc_code["submit_status"] = "NOTALWD"
                 '''
             else:
-                #     0     1       2    3     4      5       6      7      8      9           10            11        12
-                # albumId,seclevel,pnr,title,author,source,reader,summary,media,duration,publicationDate,sourceDate,allowed,track,mediaPath
-                cur.execute("insert into tChapter(albumId,seclevel,pnr,title,author,source,reader,summary,media,duration,publicationDate,sourceDate,allowed,track,mediaPath) \
-                            values               (?,      ?,       ?,  ?,    ?,     ?,     ?,     ?,      ?,    ?,       ?,              ?,         ?,      ?,    ?)\
-                            ON DUPLICATE KEY UPDATE albumId=?,seclevel=?,pnr=?,title=?,author=?,source=?,reader=?,summary=?,media=?,duration=?,publicationDate=?,sourceDate=?,allowed=?,track=?,mediaPath=?", form_data + form_data)
+                #                                 0        1   2     3      4      5      6       7     8        9               10         11      12        13   14
+                cur.execute("insert into tChapter(seclevel,pnr,title,author,source,reader,summary,media,duration,publicationDate,sourceDate,allowed,supporter,team,mediaPath) \
+                            values               (?,       ?,  ?,    ?,     ?,     ?,     ?,      ?,    ?,       ?,              ?,         ?,      ?,        ?,   ?)\
+                            ON DUPLICATE KEY UPDATE seclevel=?,pnr=?,title=?,author=?,source=?,reader=?,summary=?,media=?,duration=?,publicationDate=?,sourceDate=?,allowed=?,supporter=?,team=?,mediaPath=?", form_data + form_data)
                 last_id = str(cur.lastrowid)
                 rc_code["last_id"] = last_id
 
             if update_allowed:
                 if item_id is not None:
-                    current_app.logger.info("Datensatz in tChapter aktualisiert: ID=%s, Titel=%s", last_id, form_data[3])
+                    current_app.logger.info("Datensatz in tChapter aktualisiert: ID=%s, Titel=%s", last_id, form_data[2])
                     rc_code["last_mode"] = "CHG"
                 else:
-                    current_app.logger.info("Datensatz in tChapter hinzugefügt: ID=%s, Titel=%s, Dateiname=%s", last_id, form_data[3], form_data[8])
+                    current_app.logger.info("Datensatz in tChapter hinzugefügt: ID=%s, Titel=%s, Dateiname=%s", last_id, form_data[2], form_data[7])
                     rc_code["last_mode"] = "INS"
             db.commit()
             cur.close()

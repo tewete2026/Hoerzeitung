@@ -39,6 +39,13 @@ def s_favorites():
     return show_content("favorites.html", " - Favoriten Übersicht", favorites=True)
 
 
+@bp.route("/S-Hochladen-Neu", methods=['GET', 'POST'])
+def s_preloades():
+    if current_app.config["NO_POOL_AVAILABLE"]:
+        abort(500)
+    return show_content("preloades.html", " - Hochladen Neu Übersicht", preload=True)
+
+
 @bp.route("/S-Album", methods=['GET', 'POST'])
 def s_album():
     if current_app.config["NO_POOL_AVAILABLE"]:
@@ -299,7 +306,7 @@ def clear_session():
         session.pop('guest')
 
 
-def show_content(html_form, header, subdir=None, guest=False, online=False, parm_authcode=None, archive=False, archive_dir=None, favorites=False, bonus=False):
+def show_content(html_form, header, subdir=None, guest=False, online=False, parm_authcode=None, archive=False, preload=False, archive_dir=None, favorites=False, bonus=False):
     ts = current_app.config["TS"]
     auth_code_valid = False
     auth_code_set = False
@@ -428,6 +435,8 @@ def show_content(html_form, header, subdir=None, guest=False, online=False, parm
             elif bonus:
                 path = "/bonus"
                 conf.append("show_bonus", True)
+            elif preload:
+                path = "/preload"
             else:
                 path = "/long"
         if favorites:
