@@ -199,7 +199,7 @@ def get_episodes(episodes, auth_code_valid, limit:bool=True):
     return rc_code
 
 
-def get_s_episodes(full_dir, subdir=None, max_pageview=-1, archive=False, archive_dir=None, bonus=False):
+def get_s_episodes(full_dir, subdir=None, max_pageview=-1, preload=False, archive=False, archive_dir=None, bonus=False):
     rc_code = {"status":"OK"}
     ts = current_app.config["TS"]
     episodes = []
@@ -243,6 +243,8 @@ def get_s_episodes(full_dir, subdir=None, max_pageview=-1, archive=False, archiv
                 audio_name = f"{archive_dir}!{audio_name}"
             if bonus: 
                 audio_name = f"B!{audio_name}"
+            if preload: 
+                audio_name = f"P!{audio_name}"
             id3_info = tools.getMP3Info(rawname)
             (si, duration) = tools.getMpegInfo(rawname)
             published = ts.addtimezone(id3_info['published'])

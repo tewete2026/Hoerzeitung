@@ -455,7 +455,7 @@ def show_content(html_form, header, subdir=None, guest=False, online=False, parm
                     conf.append('albumId', rc['dbdata']['id'])
                 else:
                     conf.append('album', subdir)
-            rc_code = get_s_episodes(full_dir, subdir, max_pageview, archive=archive, archive_dir=archive_dir, bonus=bonus)
+            rc_code = get_s_episodes(full_dir, subdir, max_pageview, preload=preload, archive=archive, archive_dir=archive_dir, bonus=bonus)
         conf.append('episodes', rc_code['episodes'])
         if rc_code['is_more']:
             conf.append('is_more', True)

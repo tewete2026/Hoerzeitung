@@ -1,0 +1,52 @@
+{% extends "base_s_form.html" %}
+{% block content %}
+<div class="container">
+  <main>
+    <div class="py-3 text-center">
+      <img class="d-block mx-auto mb-4" src="{{ url_for('static', filename='Logo_Title_black_200.png') }}" alt="Logo_Title_black_200">
+      <h2>Anlegen eines Albums</h2>
+    </div>
+    <div class="row g-4">
+      <form class="needs-validation" id="frm-main-upload" novalidate autocomplete="off" method="post" enctype="multipart/form-data">
+        <input type="hidden" value="off" name="frm-main-upload-cancel">
+        <div class="row g-3">
+          <fieldset id="frm-main-set-base" name="frm-main-set-base">
+            <div class="col-sm-3 ms-2 mt-2 pb-1">
+              <label for="frm-main-sequence">Nächste Folge-/Ausgabe-Nr.</label>
+              <input type="number" class="form-control" name="frm-main-sequence" id="frm-main-sequence" required>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-summary">Beschreibung</label>
+              <textarea class="form-control" name="frm-main-summary" id="frm-main-summary" rows="3" placeholder="Kurze Beschreibung des Inhalts" required></textarea>
+              <div class="invalid-feedback"></div>
+            </div>
+            <div class="ms-2 mt-2 pb-1" style="width: 98%;">
+              <label for="frm-main-supporter" class="form-label">Ausführender Techniker</label>
+              <select class="form-select" id="frm-main-supporter" name="frm-main-supporter" required>
+                <option value="-1">Bitte wählen...</option>{% for text in conf.get('techniker') %}
+                <option {{ text[3] }}>{{ text[2] }}</option>{% endfor %}
+              </select>
+              <div class="invalid-feedback"></div>
+            </div>
+          </fieldset>
+          <div id="cover-images-select" class="list-group ms-3 pb-1" style="width: 98%;"> 
+            <label for="frm-main-set-team">Zuordnen zum jeweiligen Team</label>
+            <fieldset id="frm-main-set-team" name="frm-main-set-team">{% for (nbr, image) in conf.get('teams').items() %}
+              <label class="list-group-item" style="width: 17%;"><small>Team {{ nbr }}</small>
+                <input class="form-check-input" type="radio" name="frm-main-team" value="{{ nbr }}" {{ image[2] }}> 
+                <img src="{{ url_for('bx_s_start.media', file=image[0]) }}">
+              </label>{% endfor %}
+            </fieldset>
+            <div class="invalid-feedback"></div>
+          </div>
+        </div>
+        <div class="py-1 text-center">
+          <button class="w-auto btn btn-primary btn-lg mt-3 mb-2" id="btn-submit" type="submit">Hochladen Ausführen</button>
+          <button class="w-25 ms-3 btn btn-secondary btn-lg mt-3 mb-2" id="btn-cancel" type="submit">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

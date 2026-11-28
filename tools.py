@@ -244,19 +244,22 @@ def getTimeFormat(sekunden:float):
 
 def calcFileName(fname:str, path:str=None, guest:bool=False):
     if not path: path = "/long"
-    if not guest and fname.startswith('B!'):
-        path = "/bonus/"
-        fname = fname[2:]
-    else:
-        if not guest:
+    if not guest:
+        if fname.startswith('B!'):
+            path = "/bonus/"
+            fname = fname[2:]
+        elif fname.startswith('P!'):
+            path = "/preload/"
+            fname = fname[2:]
+        else:
             file_arr = fname.split('!')
             if len(file_arr) > 1:
                 path = "/archive/" + file_arr[0]
                 fname = file_arr[1]
-        file_arr = fname.split(',')
-        if len(file_arr) > 1:
-            path += "/" + file_arr[0]
-            fname = file_arr[1]
+    file_arr = fname.split(',')
+    if len(file_arr) > 1:
+        path += "/" + file_arr[0]
+        fname = file_arr[1]
     return (path, fname)
 
 

@@ -53,6 +53,15 @@ def confmanage():
 '''
 
 
+@bp.route("/Anlegen.Album", methods=['GET', 'POST'])
+def confuploadAlbum():
+    if current_app.config["NO_POOL_AVAILABLE"]:
+        abort(500)
+    if 'dbdata' not in session or session['dbdata']['seclevel'] < 2:
+        abort(403)
+    return doUpload(prepareAlbum=True)
+
+
 @bp.route("/Upload-Episode", methods=['GET', 'POST'])
 def confupload():
     if current_app.config["NO_POOL_AVAILABLE"]:
@@ -71,7 +80,7 @@ def confuploadChapter(origin, albumid):
     return doUpload(albumid, origin)
 
 
-def doUpload():
+def doUpload(prepareAlbum=False):
     if "authcode" not in session or not getLogin(session["authcode"])['status']:
         abort(403)
 
@@ -188,7 +197,12 @@ def doUpload():
             techniker.append(vl)
     conf.append("techniker", sorted(techniker))
 
-    return render_template("service/confupload.html", conf=conf)
+    if prepareAlbum:
+        html = "service/confuploadAlbum.html"
+    else:
+        html = "service/confupload.html"
+
+    return render_template(html, conf=conf)
 
 
 def getNextStep(dirname, mediabase, albumid):
