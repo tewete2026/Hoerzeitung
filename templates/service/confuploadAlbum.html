@@ -11,10 +11,17 @@
         <input type="hidden" value="off" name="frm-main-upload-cancel">
         <div class="row g-3">
           <fieldset id="frm-main-set-base" name="frm-main-set-base">
-            <div class="col-sm-3 ms-2 mt-2 pb-1">
-              <label for="frm-main-sequence">Nächste Folge-/Ausgabe-Nr.</label>
-              <input type="number" class="form-control" name="frm-main-sequence" id="frm-main-sequence" required>
-              <div class="invalid-feedback"></div>
+            <div style="display:flex;">
+              <div class="col-sm-4 mt-2 pb-1" style="padding-right: calc(var(--bs-gutter-x) * .5);padding-left: calc(var(--bs-gutter-x) * .5);">
+                <label for="frm-main-datum">Veröffentlichungs Datum</label>
+                <input type="datetime-local" class="form-control" name="frm-main-datum" id="frm-main-datum" value="{{ conf.get('datetimenow') }}" required>
+                <div class="invalid-feedback"></div>
+              </div>
+              <div class="col-sm-3 ms-2 mt-2 pb-1">
+                <label for="frm-main-sequence">Nächste Folge-/Ausgabe-Nr.</label>
+                <input type="number" class="form-control" name="frm-main-sequence" id="frm-main-sequence" required>
+                <div class="invalid-feedback"></div>
+              </div>
             </div>
             <div class="ms-2 mt-2 pb-1" style="width: 98%;">
               <label for="frm-main-summary">Beschreibung</label>
@@ -25,7 +32,7 @@
               <label for="frm-main-supporter" class="form-label">Ausführender Techniker</label>
               <select class="form-select" id="frm-main-supporter" name="frm-main-supporter" required>
                 <option value="-1">Bitte wählen...</option>{% for text in conf.get('techniker') %}
-                <option {{ text[3] }}>{{ text[2] }}</option>{% endfor %}
+                <option {{ text[2] }}>{{ text[0] }} {{ text[1] }}</option>{% endfor %}
               </select>
               <div class="invalid-feedback"></div>
             </div>
@@ -42,7 +49,7 @@
           </div>
         </div>
         <div class="py-1 text-center">
-          <button class="w-auto btn btn-primary btn-lg mt-3 mb-2" id="btn-submit" type="submit">Hochladen Ausführen</button>
+          <button class="w-auto btn btn-primary btn-lg mt-3 mb-2" id="btn-submit" type="submit">Anlegen Ausführen</button>
           <button class="w-25 ms-3 btn btn-secondary btn-lg mt-3 mb-2" id="btn-cancel" type="submit">Abbrechen</button>
         </div>
       </form>

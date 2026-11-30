@@ -39,8 +39,6 @@ CREATE TABLE `tChapter` (
   `duration` varchar(10) NOT NULL DEFAULT '' COMMENT 'Spiellänge der Medien Datei',
   `publicationDate` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Veröffentlichungs Datum',
   `sourceDate` date NOT NULL DEFAULT current_date() COMMENT 'Veröffentlichungs Datum der Quelle',
-  `supporter` varchar(50) NOT NULL DEFAULT '' COMMENT 'Techniker-vom-Dienst',
-  `team` smallint unsigned NOT NULL DEFAULT 0 COMMENT 'Nummer des durchführenden Teams',
   `allowed` varchar(50) NOT NULL DEFAULT 0 COMMENT 'Urheberrechtliche Erlaubnis',
   UNIQUE KEY `mediapath` (`mediaPath`, `media`),
   PRIMARY KEY (`id`)

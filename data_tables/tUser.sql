@@ -62,7 +62,7 @@ INSERT INTO `tUser`(seclevel,histid,freecode,active,guest,team,pnr,pnrcreate,pre
 (1,4,'1KY4Z-JMBE-LDVG-L3Z8',1,0,3,15,1,'Christina','Pitz'),
 (1,4,'19FZH-GFDZ-ZPXG-XZ5V',1,0,1,16,1,'Tom','Petersen'),
 (1,4,'17MYG-N6GI-YBXE-F5ED',1,0,3,17,1,'Ariane','Reiber'),
-(1,5,'1Z2SM-6DSQ-JSUP-YT21',1,0,2,18,1,'Doris','Rurig'),
+(1,5,'1Z2SM-6DSQ-JSUP-YT21',1,0,2,18,1,'Doris','Ruhrig'),
 (1,5,'1BA7N-KV53-M1LE-IUS2',1,0,4,19,1,'Thomas','Wachler-Thomsen');
 INSERT INTO `tUser`(seclevel,histid,freecode,active,guest,pnr,pnrcreate) VALUES
 (1,5,'1C7N4-I9D4-D3Q5-8IG6',1,0,20,1),

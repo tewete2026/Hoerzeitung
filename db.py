@@ -410,7 +410,7 @@ def getLogin(freeCode:str, fav_cookie:str=None):
             raise mariadb.NotSupportedError("Kein gültiges Freischaltcode-Format.")
         db.begin()
         cur = db.cursor(dictionary=True)
-        cur.execute("SELECT id,pnr,seclevel,pnrcreate,lastVersion,histid,freecode,IF(active=1,TRUE,FALSE) as active,IF(guest=1,TRUE,FALSE) as guest,createDate,lastActive,curdate() as last_access from tUser WHERE freecode=? && active=1 FOR UPDATE", (freeCode.upper(),))
+        cur.execute("SELECT id,pnr,seclevel,prename,lastname,team,pnrcreate,lastVersion,histid,freecode,IF(active=1,TRUE,FALSE) as active,IF(guest=1,TRUE,FALSE) as guest,createDate,lastActive,curdate() as last_access from tUser WHERE freecode=? && active=1 FOR UPDATE", (freeCode.upper(),))
         dbdata = cur.fetchone()
         if cur.rowcount > 0:
             rc_code['dbdata'] = dbdata
@@ -444,7 +444,7 @@ def getLogin(freeCode:str, fav_cookie:str=None):
     return rc_code
 
 
-def getAlbumDB(key, field:str):
+def getAlbumDB(key, field:str='sequence'):
     rc_code = {'status':True}
     try:
         db = get_db()
@@ -452,7 +452,7 @@ def getAlbumDB(key, field:str):
             raise mariadb.PoolError("Kein Pool gesetzt, keine Verbindung zur DB.")
         cur = db.cursor(dictionary=True)
         cur.execute(f"SELECT * from tJournal WHERE {field}=?", (key,))
-        dbdata = cur.fetchone()
+        dbdata = cur.fetchall()
         if cur.rowcount > 0:
             rc_code['dbdata'] = dbdata
         else:
@@ -469,6 +469,47 @@ def getAlbumDB(key, field:str):
             db.close()
     except mariadb.Error as err:
         current_app.logger.error("Datenbank-Fehler getAlbumDB: %s=%s - %s", field, key, err)
+        rc_code['status'] = False
+        rc_code['type'] = 'DBERR'
+        if db: 
+            db.rollback()
+            db.close()
+    return rc_code
+
+
+def getUserDB(key, field:str='pnr', orderBy:str='pnr', required:str=None):
+    rc_code = {'status':True}
+    try:
+        db = get_db()
+        if not db:
+            raise mariadb.PoolError("Kein Pool gesetzt, keine Verbindung zur DB.")
+        cur = db.cursor(dictionary=True)
+        sql = "SELECT * from tUser WHERE "
+        if isinstance(key, tuple):
+            cmp = f"{field} >= {key[0]} && {field} <= {key[1]}"
+        else:
+            cmp = f"{field} = {key}"
+        if required:
+            cmp += f" && {required} is not NULL"
+        cmp += f" ORDER BY {orderBy}"
+        cur.execute(sql + cmp)
+        dbdata = cur.fetchall()
+        if cur.rowcount > 0:
+            rc_code['dbdata'] = dbdata
+        else:
+            rc_code["status"] = False
+            rc_code['type'] = 'NOTFOUND'
+        cur.close()
+        db.close()
+    except mariadb.NotSupportedError as err:
+        current_app.logger.warning("Format-Fehler getUserDB: %s=%s - %s", field, key, err)
+        rc_code['status'] = False
+        rc_code['type'] = 'FORMERR'
+        if db: 
+            db.rollback()
+            db.close()
+    except mariadb.Error as err:
+        current_app.logger.error("Datenbank-Fehler getUserDB: %s=%s - %s", field, key, err)
         rc_code['status'] = False
         rc_code['type'] = 'DBERR'
         if db: 

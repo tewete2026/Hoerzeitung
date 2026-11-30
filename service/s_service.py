@@ -8,7 +8,7 @@ from werkzeug.exceptions import abort
 from werkzeug.utils import secure_filename
 from sox import file_info as audio_info
 from ..db import Configure
-from ..db import get_db, getLogin
+from ..db import get_db, getLogin, getUserDB
 from .. import version, tools
 
 bp = Blueprint("s_service", __name__, url_prefix="/S-Service")
@@ -93,6 +93,7 @@ def doUpload(prepareAlbum=False):
     conf = Configure("Norderstedter Hörzeitung - Service Ebene - Upload", request, current_app)
     conf.append('datetimenow', ts.now_local())
     conf.append('datenow', ts.now_datelocal())
+    pnr = session['dbdata']['pnr']
 
     if request.method == "POST":
         form_data = request.form
@@ -100,7 +101,6 @@ def doUpload(prepareAlbum=False):
             return redirect(url_for('bx_s_start.s_preloades'))
         file = request.files['frm-main-file']
         filename = secure_filename(file.filename)
-        pnr = session['dbdata']['pnr']
         seclevel = session['dbdata']['seclevel']
         if len(filename) > 0: 
             frm_main_datum = form_data.get("frm-main-datum")
@@ -160,42 +160,36 @@ def doUpload(prepareAlbum=False):
     vorleser = []
     lizenz = []
     techniker = []
-    pnr = str(conf.credits['pnr'])
     team = 0
+    
     with open(current_app.instance_path + "/data/Herausgeber.txt", mode='r') as text_file:
         for line in text_file:
             herausgeber.append(line.rstrip())
     conf.append("herausgeber", sorted(herausgeber))
-    with open(current_app.instance_path + "/data/Vorleser.txt", mode='r') as text_file:
-        for line in text_file:
-            vl = line.rstrip().split(';')
-            if vl[0] == pnr: 
-                vl.append('selected')
-                team = vl[1]
-                teams[team][2] = 'checked'
-            else: vl.append('')
-            vorleser.append(vl)
-    with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
-        for line in text_file:
-            vl = line.rstrip().split(';')
-            if vl[0] == pnr: 
-                vl.append('selected')
-                team = vl[1]
-                teams[team][2] = 'checked'
-            else: vl.append('')
-            vorleser.append(vl)
-    conf.append("vorleser", sorted(vorleser))
+    
     with open(current_app.instance_path + "/data/Lizenz.txt", mode='r') as text_file:
         for line in text_file:
             lizenz.append(line.rstrip())
     conf.append("lizenz", sorted(lizenz))
-    with open(current_app.instance_path + "/data/Techniker.txt", mode='r') as text_file:
-        for line in text_file:
-            vl = line.rstrip().split(';')
-            if vl[1] == team: vl.append('selected')
-            else: vl.append('')
-            techniker.append(vl)
-    conf.append("techniker", sorted(techniker))
+    
+    rc = getUserDB((1,3), 'seclevel', orderBy='lastname', required='lastname')
+    for row in rc['dbdata']:
+        vl = [row['prename'], row['lastname']]
+        if row['pnr'] == pnr: 
+            vl.append('selected')
+            team = row['team']
+            teams[str(team)][2] = 'checked'
+        else: vl.append('')
+        vorleser.append(vl)
+    conf.append("vorleser", vorleser)
+    
+    rc = getUserDB((2,3), 'seclevel', orderBy='lastname', required='lastname')
+    for row in rc['dbdata']:
+        vl = [row['prename'], row['lastname']]
+        if row['team'] == team: vl.append('selected')
+        else: vl.append('')
+        techniker.append(vl)
+    conf.append("techniker", techniker)
 
     if prepareAlbum:
         html = "service/confuploadAlbum.html"

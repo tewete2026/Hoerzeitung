@@ -339,11 +339,6 @@ def show_content(html_form, header, subdir=None, guest=False, online=False, parm
 
     if 'drk-nhz-favorites' in request.cookies:
         raw_fav_cookie = request.cookies['drk-nhz-favorites']
-
-    if 'audacity' in session:
-        session.pop('audacity')
-    if 'taggedchap' in session:
-        session.pop('taggedchap')
     
     if "authcode" in session:
         rc_code = getLogin(session["authcode"], raw_fav_cookie)
@@ -451,8 +446,8 @@ def show_content(html_form, header, subdir=None, guest=False, online=False, parm
                 reverse = False
                 rc = getAlbumDB(subdir + ".mp3", 'media')
                 if rc['status']:
-                    conf.append('album', rc['dbdata']['title'])
-                    conf.append('albumId', rc['dbdata']['id'])
+                    conf.append('album', rc['dbdata'][0]['sequence'])
+                    conf.append('albumId', rc['dbdata'][0]['id'])
                 else:
                     conf.append('album', subdir)
             rc_code = get_s_episodes(full_dir, subdir, max_pageview, preload=preload, archive=archive, archive_dir=archive_dir, bonus=bonus)

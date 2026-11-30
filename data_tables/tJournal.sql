@@ -36,6 +36,7 @@ CREATE TABLE `tJournal` (
   `duration` varchar(10) COMMENT 'Spiellänge der Medien Datei',
   `creationDate` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Anlage Datum',
   `publicationDate` datetime COMMENT 'Veröffentlichungs Datum',
+  `state` smallint(3) unsigned NOT NULL DEFAULT 0 COMMENT 'Status: 0=angelegt 1=veröffentlicht',
   UNIQUE KEY `mediapath` (`mediaPath`, `media`),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
