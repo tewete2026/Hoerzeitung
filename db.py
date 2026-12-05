@@ -199,7 +199,7 @@ def get_episodes(episodes, auth_code_valid, limit:bool=True):
     return rc_code
 
 
-def get_s_episodes(full_dir, subdir=None, max_pageview=-1, preload=False, archive=False, archive_dir=None, bonus=False):
+def get_s_episodes(full_dir, subdir=None, max_pageview=-1, preload=False, archive=False, archive_dir=None, bonus=False, database=False):
     rc_code = {"status":"OK"}
     ts = current_app.config["TS"]
     episodes = []
@@ -207,9 +207,14 @@ def get_s_episodes(full_dir, subdir=None, max_pageview=-1, preload=False, archiv
         content = os.listdir(full_dir)
         content.sort() # nach Dateiname aufsteigend sortiert
     else:
-        content = tools.listDirSorted(full_dir, reverse=True) # nach Datei-Datum absteigend sortiert
-        # content:list = os.listdir(full_dir)
-        # content.sort(reverse=True)
+        if not database:
+            content = tools.listDirSorted(full_dir, reverse=True) # nach Datei-Datum absteigend sortiert
+        else:
+            rc = getAlbumDB(0, 'status', function='>=')
+            content = []
+            if rc['status'] == 'OK':
+                for element in rc['dbdata']:
+                    content.append(element['media'])
     page = 1
     is_more = False
     for element in content:
@@ -444,14 +449,14 @@ def getLogin(freeCode:str, fav_cookie:str=None):
     return rc_code
 
 
-def getAlbumDB(key, field:str='sequence'):
+def getAlbumDB(key, field:str='sequence', function:str='=', orderBy:str='sequence DESC'):
     rc_code = {'status':True}
     try:
         db = get_db()
         if not db:
             raise mariadb.PoolError("Kein Pool gesetzt, keine Verbindung zur DB.")
         cur = db.cursor(dictionary=True)
-        cur.execute(f"SELECT * from tJournal WHERE {field}=?", (key,))
+        cur.execute(f"SELECT * from tJournal WHERE {field}{function}? ORDER BY {orderBy}", (key,))
         dbdata = cur.fetchall()
         if cur.rowcount > 0:
             rc_code['dbdata'] = dbdata
