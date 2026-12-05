@@ -106,10 +106,13 @@
             </th>
             <td>{{ row['duration'] }}</td>
             <td>{{ row['date'] }}</td>
-            <td><audio preload="none" loading="lazy" controls src="{{ url_for('bx_start.media', file=row['audio']) }}"></audio></td>
+            <td><audio preload="none" loading="lazy" controls src="{{ url_for('bx_start.media', file=row['audio']) }}">
+                  <p><a href="{{ url_for('bx_start.media', file=row['audio']) }}" title="Für Sehbehinderte hier direkt die Audio-Datei {{ row['audio'] }} herunterladen" download="{{ url_for('bx_start.media', file=row['audio']) }}">Audio-Datei {{ row['audio'] }} herunterladen</a></p>
+                </audio>
+            </td>
             <td>{% if 'subdir' in row %}
               {% if conf.has("archive_dir") %}<a href="{{ url_for('bx_s_start.s_arc_episodes', year=conf.get('archive_dir'), subdir=row['subdir']) }}">
-              {% else %}<a href="{{ url_for('bx_s_start.s_episodes', subdir=row['subdir']) }}">{% endif %}
+              {% else %}<a href="{{ url_for('bx_s_start.s_episodes', subdir=row['subdir']) }}" title="Zu den Einzel-Beiträgen springen">{% endif %}
                 <svg class="bi me-2 opacity-100" width="1.6em" height="1.6em"><use href="#chevron-double-down"></use></svg>
               </a>{% endif %}
             </td>
